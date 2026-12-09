@@ -37,6 +37,7 @@
         <li class="nav-item"><a class="nav-link" href="#about">About Us</a></li>
         <li class="nav-item"><a class="nav-link" href="#academics">Academics &amp; Facilities</a></li>
         <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
+        <li class="nav-item"><a class="nav-link" href="#annual-day">Annual Day</a></li>
         <li class="nav-item"><a class="nav-link" href="#contact">Contact Us</a></li>
         <li class="nav-item ms-xl-2 mt-2 mt-xl-0"><a class="btn btn-brand" href="#contactForm">Get in Touch</a></li>
       </ul>
@@ -496,6 +497,124 @@
     </div>
   </div>
 </section>
+
+<!-- ============ ANNUAL DAY (same layout as the Gallery section) ============ -->
+<section id="annual-day" class="py-section bg-white">
+  <div class="container">
+    <div class="text-center reveal mb-4"><p class="eyebrow">Annual Day</p><h2 class="section-h">48th Annual <span>Speech Day</span></h2>
+      <p class="sub-h">Performances, prizes and celebrations from our Annual Day – tap any photo to view it full screen.</p></div>
+    <div class="gallery-preview" id="adPreview"></div>
+    <div class="text-center mt-4 reveal">
+      <button type="button" class="btn btn-gold" id="adExplore" aria-controls="adFull" aria-expanded="false">Explore <i class="bi bi-arrow-right ms-1"></i></button>
+    </div>
+  </div>
+</section>
+
+<!-- Full Annual Day gallery (opens from the Explore button) -->
+<div class="gallery-full" id="adFull" role="dialog" aria-modal="true" aria-label="Annual Day photo gallery" hidden>
+  <div class="gf-bar">
+    <h3>Annual Day Photos</h3>
+    <button type="button" class="gf-close" id="adClose" aria-label="Close gallery"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="gf-body">
+    <div class="container">
+      <div class="gallery-grid" id="adGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Annual Day photo viewer (same look as the site lightbox) -->
+<style>
+  /* Full gallery must sit ABOVE the fixed site header so its Close button is reachable */
+  #adFull{z-index:2050}
+  #adFull .gf-bar{padding-top:calc(.9rem + env(safe-area-inset-top,0px))}
+  #adFull .gf-close{width:46px;height:46px;flex:none}
+  #adFull .gf-body{padding-bottom:calc(3rem + env(safe-area-inset-bottom,0px))}
+  #adLb{touch-action:pan-y}
+  #adLb{position:fixed;inset:0;z-index:2100;background:rgba(20,30,42,.97);display:none;align-items:center;justify-content:center}
+  #adLb.open{display:flex}
+  #adLb figure{margin:0;max-width:92vw;text-align:center;color:#fff;animation:lbIn .35s var(--ease)}
+  #adLb img{max-width:92vw;max-height:78vh;width:auto;height:auto;object-fit:contain;border-radius:12px}
+  #adLb figcaption{margin-top:.9rem}
+  #adLb figcaption small{display:block;color:var(--sky);text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:.72rem}
+  #adLb .ad-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.4rem;color:#fff;font-weight:600}
+  #adLb .ad-nav{position:absolute;top:50%;transform:translateY(-50%);background:var(--coral);border:0;width:48px;height:48px;border-radius:50%;color:var(--navy-deep);transition:.3s}
+  #adLb .ad-nav:hover{transform:translateY(-50%) scale(1.1)}
+  #adLb .prev{left:1rem}#adLb .next{right:1rem}
+  @media(max-width:767px){
+    #adLb figure{max-width:100vw;padding:0 10px}
+    #adLb img{max-width:100%;max-height:68vh}
+    #adLb .ad-nav{top:auto;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:none;width:46px;height:46px}
+    #adLb .ad-nav:hover{transform:none}
+    #adLb .prev{left:20%}#adLb .next{right:20%}
+    #adFull .gf-bar{padding-left:1rem;padding-right:1rem}
+  }
+</style>
+<div id="adLb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="ad-top"><span id="adCount"></span><button type="button" class="btn-close btn-close-white" id="adLbClose" aria-label="Close"></button></div>
+  <button class="ad-nav prev" id="adPrev" aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
+  <figure><img id="adImg" alt=""><figcaption><small>Annual Day</small><span id="adCap"></span></figcaption></figure>
+  <button class="ad-nav next" id="adNext" aria-label="Next photo"><i class="bi bi-chevron-right"></i></button>
+</div>
+
+<script>
+(function(){
+  var caps=["Cultural performance on stage","Prize presented to a young performer","Staff and guests together outdoors","Certificate presentation","Book fair stall","Trophy presentation to a student","Group dance in yellow sarees","Prize distribution on stage","Chief guest and teachers on stage","Group dance performance","Stage view during the programme","Trophies on display on stage","Skit performance","Prize presented to a student","Speaker at the podium","Dance performance","Students at the book fair","Stage during the programme","Students browsing books","Group photo on stage","Certificate presentation","Folk dance performance","Visitors at the book fair","Skit performance","Podium at the 48th Annual Speech Day"];
+  var photos=caps.map(function(c,i){var n='ad'+String(i+1).padStart(2,'0')+'.jpg';
+    return {full:'assets/images/gallery/full/'+n,thumb:'assets/images/gallery/thumb/'+n,cap:c};});
+  var previewIdx=[1,6,11,12,16,9];            /* landscape photos shown on the page */
+  var $=function(id){return document.getElementById(id)};
+  var cur=0,list=photos;
+
+  function tile(p,i,cls){
+    var b=document.createElement('button');b.type='button';b.className='g-item '+cls;b.setAttribute('aria-label','View photo: '+p.cap);
+    b.innerHTML='<img src="'+p.thumb+'" alt="Annual Day: '+p.cap+'" loading="lazy"><div class="g-over"><small>Annual Day</small><strong>'+p.cap+'</strong><i class="bi bi-arrows-angle-expand"></i></div>';
+    b.style.border='0';b.style.padding='0';
+    b.addEventListener('click',function(){open(i);});
+    return b;
+  }
+  previewIdx.forEach(function(i){$('adPreview').appendChild(tile(photos[i],i,'gp'));});
+  photos.forEach(function(p,i){$('adGrid').appendChild(tile(p,i,''));});
+
+  function show(i){cur=(i+list.length)%list.length;var p=list[cur];
+    $('adImg').src=p.full;$('adImg').alt='Annual Day: '+p.cap;$('adCap').textContent=p.cap;$('adCount').textContent=(cur+1)+' / '+list.length;}
+
+  /* Browser / phone Back button closes the viewer first, then the gallery, and returns to the section */
+  var savedY=0;
+  function st(){return history.state&&history.state.ad||0}
+  function lbOpen(){return $('adLb').classList.contains('open')}
+  function fullOpen(){return !$('adFull').hidden}
+  function hideLb(){$('adLb').classList.remove('open');}
+  function hideFull(){$('adFull').hidden=true;document.body.classList.remove('gallery-open');$('adExplore').setAttribute('aria-expanded','false');window.scrollTo(0,savedY);}
+
+  function open(i){show(i);if(!lbOpen()){$('adLb').classList.add('open');history.pushState({ad:2},'');}}
+  function closeLb(){if(st()===2)history.back();else hideLb();}
+  function openFull(){if(fullOpen())return;savedY=window.pageYOffset;$('adFull').hidden=false;document.body.classList.add('gallery-open');$('adExplore').setAttribute('aria-expanded','true');history.pushState({ad:1},'');}
+  function closeFull(){if(st()>=1)history.back();else hideFull();}
+
+  window.addEventListener('popstate',function(){
+    if(lbOpen()&&st()<2)hideLb();
+    if(fullOpen()&&st()<1)hideFull();
+  });
+
+  $('adLbClose').onclick=closeLb;
+  $('adPrev').onclick=function(){show(cur-1)};$('adNext').onclick=function(){show(cur+1)};
+  $('adLb').addEventListener('click',function(e){if(e.target===this)closeLb();});
+  $('adExplore').onclick=openFull;$('adClose').onclick=closeFull;
+
+  /* swipe left / right in the viewer (phones) */
+  var tx=0,ty=0;
+  $('adLb').addEventListener('touchstart',function(e){tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY;},{passive:true});
+  $('adLb').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){show(dx<0?cur+1:cur-1);}},{passive:true});
+
+  document.addEventListener('keydown',function(e){
+    if(lbOpen()){
+      if(e.key==='Escape')closeLb();else if(e.key==='ArrowLeft')show(cur-1);else if(e.key==='ArrowRight')show(cur+1);
+    }else if(fullOpen()&&e.key==='Escape')closeFull();
+  });
+})();
+</script>
 
 <!-- Full gallery (opens from the Explore button) -->
 <div class="gallery-full" id="galleryFull" role="dialog" aria-modal="true" aria-label="Photo gallery" hidden>
